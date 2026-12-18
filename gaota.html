@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高塔卷宗</title>
+<style>
+@font-face{font-family:"Toast";src:url(gt_toast.ttf)}
+@font-face{font-family:"Gothic";src:url(gt_gothic.ttf)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#ece7dc url(gt_bgfront.jpg) center/cover no-repeat;background-attachment:fixed;font-family:"Gothic","Songti SC",serif;color:#3a2a1e}
+.stage{max-width:430px;margin:0 auto;min-height:100vh;padding:96px 30px 80px;display:flex;flex-direction:column;position:relative;z-index:2}
+#lines p{font-size:17px;line-height:1.9;margin:0 0 14px;opacity:0;animation:fin .7s ease forwards}
+#lines p.dim{animation-name:findim}
+@keyframes fin{to{opacity:1}}
+@keyframes findim{to{opacity:.45}}
+#lines p.red{color:#7a0d0d;transition:color 2.2s ease}
+#lines p.brief{animation:fade .5s ease forwards}
+@keyframes fade{0%{opacity:0}40%{opacity:1}80%{opacity:1}100%{opacity:0}}
+#namebox{display:none;margin-top:26px}
+#namebox.show{display:block;animation:fin .7s ease forwards;opacity:0}
+#nameInput{display:block;width:100%;max-width:290px;margin:0 auto 16px;padding:14px 12px;border:1px solid rgba(82,52,28,.55);border-radius:3px;background:rgba(255,249,235,.32);font-family:inherit;font-size:20px;letter-spacing:4px;text-align:center;color:#3a2a1e;outline:none}
+#nameInput::placeholder{color:rgba(58,42,30,.45);font-size:14px;letter-spacing:2px}
+.btn{display:block;width:100%;max-width:290px;margin:0 auto;padding:13px 14px;border:1px solid rgba(82,52,28,.55);border-radius:3px;background:rgba(255,249,235,.32);font-size:16px;letter-spacing:3px;color:#3a2a1e;text-align:center;cursor:pointer}
+.hint{font-size:12px;text-align:center;opacity:.55;letter-spacing:2px;margin-top:14px}
+.tap{position:fixed;left:0;right:0;bottom:26px;text-align:center;font-size:11px;letter-spacing:3px;opacity:.35;pointer-events:none;z-index:7;animation:breath 2.6s ease-in-out infinite}
+@keyframes breath{0%,100%{opacity:.2}50%{opacity:.5}}
+.floater{position:fixed;left:50%;top:0;transform:translate(-50%,-50%);font-size:20px;letter-spacing:4px;color:#3a2a1e;white-space:nowrap;pointer-events:none;opacity:0;transition:top 1s cubic-bezier(.2,.7,.3,1),font-size 1s ease,letter-spacing 1s ease,opacity .5s ease;z-index:8}
+.floater.on{opacity:1}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.shake{animation:shake .25s ease}
+#dim{position:fixed;inset:0;background:#0a0504;opacity:0;transition:opacity 1.3s ease;z-index:4;pointer-events:none}
+#dim.on{opacity:.55}
+#blood{position:fixed;left:0;top:0;width:100%;z-index:5;pointer-events:none}
+#blood .bsvg{display:block;width:100%;height:auto;opacity:0;transition:opacity .5s ease;filter:drop-shadow(0 2px 3px rgba(20,0,0,.45))}
+#blood.on .bsvg{opacity:1}
+#blood .pool,#blood .dripg{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0)}
+#blood.on .pool{animation:poolgrow .9s ease-out forwards}
+#blood.on .dripg{animation:dripgrow var(--d,2.4s) cubic-bezier(.25,.55,.3,1) var(--dl,0s) forwards}
+@keyframes poolgrow{to{transform:scaleY(1)}}
+@keyframes dripgrow{to{transform:scaleY(1)}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20;transition:opacity .22s ease}
+#game{display:none;font-family:"Toast","Songti SC","SimSun","Segoe UI Emoji",serif}
+#game.show{display:block}
+#game .brand{font-size:11px;letter-spacing:6px;opacity:.5;text-align:center;margin-bottom:26px}
+#game h1{font-size:27px;font-weight:normal;letter-spacing:4px;text-align:center;margin:0 0 8px}
+#game .sub{text-align:center;font-size:12px;letter-spacing:3px;opacity:.55;margin-bottom:32px}
+#game .scene p{font-size:16px;line-height:2;margin:0 0 10px;text-indent:2em}
+#game .opts{list-style:none;margin:26px 0 0;padding:0}
+#game .opts li{padding:13px 14px;margin-bottom:10px;border:1px solid rgba(82,52,28,.55);border-radius:3px;background:rgba(255,249,235,.32);font-size:15px;line-height:1.7;display:flex;gap:10px;cursor:pointer}
+#game .opts li:active{background:rgba(255,249,235,.5)}
+#game .opts li .k{opacity:.6;flex:none;font-size:14px;color:#6b4527}
+.nextbtn{display:none;margin:26px auto 0;width:190px;padding:11px 14px;border:1px solid rgba(82,52,28,.55);border-radius:3px;background:rgba(255,249,235,.32);text-align:center;font-size:14px;letter-spacing:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nextbtn.show{display:block}
+.note{font-size:12px;text-align:center;letter-spacing:1px;opacity:.5;margin:8px 0 4px}
+#gStats{margin-top:34px;font-size:11px;letter-spacing:1px;text-align:center;opacity:.42;line-height:2}
+#gStats span{display:inline-block;white-space:nowrap;margin:0 7px}
+.screen{position:fixed;inset:0;z-index:12;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding:56px 30px 70px}
+.screen.show{display:block}
+.screen .wrap{max-width:430px;margin:0 auto}
+.screen .label{font-size:11px;letter-spacing:6px;text-align:center;opacity:.6;margin-bottom:10px}
+#ending{background:#b9ad96 url(gt_endbg.jpg) center/cover no-repeat;font-family:"Gothic","Songti SC","SimSun",serif;color:#2e2118}
+#ending h1{font-size:30px;font-weight:normal;letter-spacing:6px;text-align:center;margin:0 0 26px}
+#ending .rule{width:46px;height:1px;background:rgba(60,40,22,.45);margin:0 auto 30px}
+#ending .scene{background:rgba(250,244,228,.38);padding:22px 18px 10px;border-radius:2px;box-shadow:0 0 26px 16px rgba(250,244,228,.34)}
+#ending .scene p{font-size:16px;line-height:2;margin:0 0 12px;text-indent:2em;text-shadow:0 0 6px rgba(248,241,224,.6)}
+#easter{margin-top:26px;background:rgba(250,244,228,.38);padding:16px 18px 6px;border-radius:2px;box-shadow:0 0 26px 16px rgba(250,244,228,.34)}
+#easter h2{font-size:15px;font-weight:normal;letter-spacing:2px;margin:22px 0 8px;opacity:.8}
+#easter p{font-size:15px;line-height:1.95;margin:0 0 10px;text-indent:2em}
+#cards .wrap{max-width:430px;margin:0 auto}
+#cards{background:#ece7dc url(gt_bgfront.jpg) center/cover no-repeat;font-family:"Gothic","Songti SC","SimSun",serif;color:#3a2a1e}
+.card{display:grid;perspective:800px;margin:0 auto 12px;max-width:340px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card .in{grid-area:1/1;display:grid;position:relative;transform-style:preserve-3d;transition:transform .55s ease}
+.card.flip .in{transform:rotateY(180deg)}
+.card .face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid rgba(82,52,28,.55);border-radius:3px;background:rgba(255,249,235,.32);padding:16px 16px}
+.card .front{font-size:19px;letter-spacing:5px;display:flex;align-items:center;justify-content:center;min-height:92px}
+.card .back{transform:rotateY(180deg);font-size:13px;line-height:1.85}
+.card .back p{margin:0 0 6px}
+#freetalk{background:#080808;color:#f2eee6;font-family:"Toast","Songti SC","SimSun","Segoe UI Emoji",serif;display:none;animation:ftin 2s ease both}
+#freetalk.show{display:flex;flex-direction:column;align-items:center;justify-content:center}
+@keyframes ftin{from{opacity:0}to{opacity:1}}
+.ftwrap{width:100%;max-width:430px;padding:20px 30px 60px;text-align:center}
+.rose{width:58%;max-width:230px;display:block;margin:0 auto 30px;border-radius:2px;box-shadow:0 6px 30px rgba(0,0,0,.7);filter:saturate(.92) brightness(.94)}
+.ftwrap p{margin:0 0 16px;font-size:14px;letter-spacing:2px;line-height:1.9;color:rgba(242,238,230,.82)}
+.ftwrap p.big{font-size:19px;letter-spacing:4px;color:#f6f2ea;margin-bottom:14px}
+.ftwrap p.small{font-size:12.5px;letter-spacing:2px;color:rgba(242,238,230,.66)}
+.sign{position:fixed;right:20px;bottom:16px;font-size:11px;letter-spacing:2px;color:rgba(242,238,230,.45)}
+#bgmBtn{display:none;position:fixed;right:18px;top:16px;font-size:12px;letter-spacing:1px;padding:6px 12px;border:1px solid rgba(82,52,28,.45);border-radius:20px;background:rgba(255,249,235,.35);color:#4a3320;cursor:pointer;user-select:none;z-index:9}
+#bgmBtn.show{display:block}
+#cover{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#ece7dc url(gt_bgfront.jpg) center/cover no-repeat;font-family:"Gothic",serif;cursor:pointer;transition:opacity .6s ease}
+#cover.hide{opacity:0;pointer-events:none}
+.cover-note{font-size:17px;letter-spacing:2px;color:#3a2a1e}
+.cover-hint{margin-top:16px;font-size:12px;letter-spacing:3px;opacity:.5}
+
+#gate{position:fixed;inset:0;z-index:50;background:#14110e;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Gothic",serif;color:#e9e1d1}
+.gate-t{font-size:15px;letter-spacing:3px;margin-bottom:22px;opacity:.85}
+#gateInput{width:200px;padding:12px 10px;border:1px solid rgba(233,225,209,.5);border-radius:3px;background:rgba(255,255,255,.06);color:#e9e1d1;font-family:inherit;font-size:18px;letter-spacing:4px;text-align:center;outline:none}
+#gateBtn{margin-top:18px;width:200px;padding:11px;border:1px solid rgba(233,225,209,.5);border-radius:3px;text-align:center;letter-spacing:4px;font-size:14px;cursor:pointer}
+#gateMsg{margin-top:14px;font-size:12px;letter-spacing:2px;opacity:.6}
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="gate-t">此 门 只 认 一 个 词</div>
+  <input id="gateInput" type="text" maxlength="10" autocomplete="off">
+  <div id="gateBtn">推 门</div>
+  <div id="gateMsg"></div>
+</div>
+
+<div id="cover">
+  <div class="cover-note">🎧 佩戴耳机 食用更佳</div>
+  <div class="cover-hint">点 一 下 开 始</div>
+</div>
+
+<div class="stage">
+  <div id="lines"></div>
+  <div id="namebox">
+    <input id="nameInput" type="text" maxlength="12" placeholder="写下你的名字">
+    <div class="btn" id="nameBtn">就 是 这 个 名 字</div>
+    <div class="hint">名字会被写进结局里</div>
+  </div>
+
+  <div id="game">
+    <div class="brand" id="gBrand">文 字 冒 险</div>
+    <h1 id="gTitle">标题待定</h1>
+    <div class="sub" id="gSub"></div>
+    <div class="scene" id="gScene"></div>
+    <ul class="opts" id="gOpts"></ul>
+    <div class="nextbtn" id="gNext">继 续</div>
+    <div id="gStats"></div>
+  </div>
+</div>
+
+<div class="screen" id="ending">
+  <div class="wrap">
+    <div class="label">结 局</div>
+    <h1 id="endTitle"></h1>
+    <div class="rule"></div>
+    <div class="scene" id="endText"></div>
+    <div id="easter"></div>
+    <div class="nextbtn" id="endNext">继 续</div>
+  </div>
+</div>
+
+<div class="screen" id="cards">
+  <div class="wrap">
+    <div class="label">翻 页 卡 片</div>
+    <div id="cardList"></div>
+    <div class="nextbtn" id="cardsNext">继 续</div>
+  </div>
+</div>
+
+<div class="screen" id="freetalk">
+  <div class="ftwrap">
+    <img class="rose" src="gt_rose.jpg" alt="">
+    <p class="big">感谢游玩我昨夜的梦</p>
+    <p>除了代码以外的部分100%人工</p>
+    <p class="small">原作：琉璃翠</p>
+    <p class="small">图片来源网络</p>
+  </div>
+  <div class="sign">花无语</div>
+</div>
+
+<div class="tap" id="tap" style="display:none">轻 点 继 续</div>
+<div id="dim"></div>
+<div id="blood"></div>
+<div id="flash"></div>
+<audio id="bgm" src="gt_music.m4a" loop preload="auto"></audio>
+<div id="bgmBtn">♪ 音乐</div>
+
+<script>
+var G = {"blocks": {"1": {"sub": "第 1 轮 · 小镇", "scene": "迷雾散去，你意外来到了一座小镇。回头望去，来时的浓雾早已消失不见，只剩一望无际的苍翠林海。\n街道上人来人往，热闹极了。既来之，则安之——要在附近逛逛吗？", "opts": [{"k": "A", "t": "好奇心害死猫，还是先留在原地观察一下吧", "st": [["谨慎", 10]], "fl": "", "p": ["“什么事情也没发生，一切都如你刚来这里一样平静如水。”"], "subs": []}, {"k": "B", "t": "和附近的人搭话，试着打听这里的情报", "st": [["说服", 10]], "fl": "", "p": ["你面前有三个人，你要选哪一位搭话呢？"], "subs": [{"t": "· 牵着孩子的老妇人 —— 老妇人皱着眉把孩子往身后拢了拢，面带警惕地盯着你。简单警告了你几句后匆匆带着孩子走了。“这里是罗萨马尔…外乡人，不要乱跑，不要去森林深处。”", "st": [["信任", -5]]}, {"t": "· 面色不善的中年男人 —— 中年男人听见你的搭话闷闷吸了一口烟，咕哝着什么“又来人了…我是说，外乡人，欢迎来到罗萨马尔。”", "st": [["知识", 8]]}, {"t": "· 正在整理头发的年轻女人 —— 年轻女人眉眼弯弯，热情地笑了笑“您好，欢迎来到花之都罗萨马尔~”", "st": [["信任", 3]]}]}, {"k": "C", "t": "先从临街的商铺入手，观察本地的风土人情", "st": [["机敏", 10]], "fl": "", "p": ["你在街边一家一家看过去。卖花的铺子最多，招牌上画的都是同一种绿月季；布庄的幌子旧得褪了色。", "有个侍应生隔着窗子朝你招了招手，等你走过去，他已经低头去擦柜台了。"], "subs": []}, {"k": "D", "t": "去森林深处看看", "st": [["风险", 10]], "fl": "", "p": ["你朝镇子西头走了几步，人声一下子远了。林子边上浮着一层薄薄的白，像雾。你伸手碰了一下，指尖一凉，被弹了回来。"], "subs": []}]}, "2": {"sub": "第 2 轮 · 花店", "scene": "小镇的街角有一家花店。门楣上挂着一串小铃铛，风一吹过就叮铃作响。\n窗台上摆着几盆娇艳欲滴的绿月季，似乎比起别家，这家的花朵格外的繁盛。\n一个女人在门口剪枝，里屋偶尔传来男人压着嗓子的咳嗽。", "opts": [{"k": "A", "t": "推门进去，指着窗台上那盆绿月季，问多少钱。", "st": [["机敏", 10], ["信任", 5]], "fl": "琉璃翠", "p": ["门铃响了一声。女人抬起头，眼角有细纹。“这个不卖。”她想了想，剪下一枝，用旧报纸包好塞进你手里。“外乡人？它叫琉璃翠，送你一支，希望你今天能够开心。”", "你捏着那枝花，还想问一句——"], "subs": [{"t": "· 「为什么不卖？」——她笑了一下：“有人订了。”", "st": [["知识", 8]]}, {"t": "· 「订花的人是谁？」——她笑了笑：“一个每年都来订的客人。”", "st": [["信任", 3]]}, {"t": "· 道了谢就走。", "st": [["信任", 2]]}]}, {"k": "B", "t": "站在玻璃窗外，听里屋的人说话。", "st": [["谨慎", 10], ["知识", 12]], "fl": "", "p": ["声音断断续续。“……药钱又涨了。”“……那孩子上回写信说……”铃铛一响，里头立刻噤了声。你退了两步，假装在系鞋带。"], "subs": []}, {"k": "C", "t": "敲敲门，说自己是刚来的外乡人，想找个落脚处。", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["男人掀开帘子出来，咳了两声，把你从头打量到脚。“住店往东头走。”他妻子从后面端出碗热水，塞到你手里。“天有些冷。喝了这碗再走吧，路上小心。”"], "subs": []}, {"k": "D", "t": "顺着花店旁边的巷子，往镇子后面的林子走。", "st": [["风险", 10]], "fl": "", "p": ["巷子越走越窄。尽头一堵半透明的墙，像水，又像雾。你伸手碰了一下，指尖一凉，被弹退半步。回头看，花店门口的灯笼还亮着。"], "subs": []}]}, "3": {"sub": "第 3 轮 · 教堂与佣兵协会", "scene": "广场东边是教堂，钟楼尖得像一根针。\n西边是佣兵协会，窗上贴满了悬赏。\n两边的人，说法不一样。", "opts": [{"k": "A", "t": "进教堂，找神父。", "st": [["谨慎", 10], ["知识", 12], ["风险", -10]], "fl": "", "p": ["神父背对着你擦拭银烛台，没有回头。“高塔上住着一个……魔王。”他压低声音，“孩子，别到林子后面去。”", "教堂里很安静。你在长椅上靠着坐了一会儿，心慢慢放松了下来。"], "subs": []}, {"k": "B", "t": "去佣兵协会看悬赏板。", "st": [["机敏", 10], ["知识", 8]], "fl": "", "p": ["红纸贴了一层又一层。最上面那张写着：“讨伐禁林高塔之魔物——菲约多尔——赏金一千枚金币。”旁边的人嗤了一声：“上个月进去六个倒霉家伙，一个没出来。”"], "subs": []}, {"k": "C", "t": "和协会角落里喝酒的老佣兵搭话。", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["老头把酒瓶往桌上一放：“魔王？你也是来讨伐祂的？”他朝窗外努了努嘴，“这十来年，进塔的比出塔的多。你要去，先想好回不回得来吧。”", "老头话还没说完。你还可以再问一句——"], "subs": [{"t": "· 「进塔的人，都是怎么没的？」——他伸出食指晃了晃，用指关节敲了敲桌子：“死在门口，死在石阶上。死在以为自己赢了的时候。”", "st": [["知识", 8]]}, {"t": "· 「你见过吗？」——他摇头：“我见过的人都已经不能在这儿喝酒咯。”", "st": [["知识", 4]]}, {"t": "· 不问了，把酒喝完。", "st": [["信任", 2]]}]}, {"k": "D", "t": "绕到教堂后面，那里有一片小小的墓地。", "st": [["风险", 10]], "fl": "", "p": ["墓碑排得很齐，其中一块的字迹模糊了。你低头看，脚下的土是新翻的。", "查看字迹", "给我们可亲的女儿，■■■·■■娅", "身后好像有人喊了一声？你回头，但一个人也没有。"], "subs": []}]}, "4": {"sub": "第 4 轮 · 勇者小队", "scene": "三日后，镇口聚了一队新来的勇者。队长是个红色络腮胡的中年男人，胸口挂一枚圣骑士勋章，手总按在剑柄上。\n他们围着一张高塔的地图争吵，谁也不服谁。", "opts": [{"k": "A", "t": "走上去，说自己想一起去。", "st": [["说服", 10], ["信任", 5]], "fl": "同行", "p": ["队长上下打量你。“腿脚利索就行。别拖后腿。”他扔过来一块看起来很糟糕的干粮。", "队长扔完干粮，又问了一句：「你有什么能耐？」"], "subs": [{"t": "· 「我会使剑。」——他瞥了眼你手里的东西保持着沉默。", "st": [["机敏", 2]]}, {"t": "· 「我认得路。」——他怀疑地眯着眼看了看你，把地图卷起来：“……行。走前面。”", "st": [["信任", 3]]}, {"t": "· 「我欠人钱。」——他爽朗地大笑着拍了一下你的肩：“好小子！”", "st": [["说服", 2]]}]}, {"k": "B", "t": "站在旁边不吭声，把他们说的都记下来。", "st": [["谨慎", 10], ["知识", 12]], "fl": "", "p": ["你记住几句：塔门不易寻找；进入门里的大厅有一尊石像；二楼栏杆的扶手上有很多干涸的血痕。", "还有一句没人接的话：“去年那队，进的也是这个门。”"], "subs": []}, {"k": "C", "t": "提醒他们，林子里的雾墙会把人弹回来。", "st": [["机敏", 10], ["信任", -5]], "fl": "", "p": ["几个人面面相觑。络腮胡队长不耐烦地挥了挥手：“邪门，地图上可没这玩意儿。”"], "subs": []}, {"k": "D", "t": "趁天还没黑，自己先一步进了林子。", "st": [["风险", 10]], "fl": "", "p": ["雾贴着脚面爬。夜里你没敢生火堆，依靠着微弱的萤火前行，只听见很远的地方，有铃铛在响着。"], "subs": []}]}, "5": {"sub": "第 5 轮 · 塔门", "scene": "今天高塔的门居然就敞开着，并没有人看守。\n黑砖上凝着几滴水珠。门里没有点灯，却明亮得能看清地砖的细纹。\n大厅正中央立着一尊手持长剑的石像，剑尖上好像被什么东西勒过一道很深的痕。", "opts": [{"k": "A", "t": "绕着石像转一圈，凑近看那道痕。", "st": [["机敏", 10], ["知识", 8]], "fl": "", "p": ["痕里嵌着几截断掉的麻绳头。有人在这儿吊过什么东西，吊了很久。", "你蹲下来，还得决定看哪儿——"], "subs": [{"t": "· 抠一下那道痕里的麻绳——里头还缠着一根……绿色的头发？", "st": [["知识", 8]]}, {"t": "· 抬头看石像的脸——眼睛好像被人凿掉了。", "st": [["知识", 4]]}, {"t": "· 不看了，转身去找楼梯。", "st": [["谨慎", 2]]}]}, {"k": "B", "t": "站在原地不动，等眼睛适应环境了再往里走。", "st": [["谨慎", 10], ["信任", 5]], "fl": "", "p": ["墙上的藤蔓在动。不是风。", "你数了数脚下的台阶：一共二十三级。"], "subs": []}, {"k": "C", "t": "胆大朝楼上喊一声：“有人吗？”", "st": [["说服", 10]], "fl": "", "p": ["回声撞在石壁上，传回来有些慢。接着，隐约有一阵很淡的花香从二楼飘下来。"], "subs": []}, {"k": "D", "t": "不等了，直接往楼梯上走。", "st": [["风险", 10]], "fl": "", "p": ["楼梯比看着长。走到一半，你听见头顶传来一声很轻的嗤笑声。"], "subs": []}]}, "6": {"sub": "第 6 轮 · 书房", "scene": "二楼走廊尽头是一间书房。书架顶到天花板，书摆得整整齐齐。\n窗台上有三盆多肉，盆栽土还是湿润的，看起来刚被人精心照料过。\n桌上摊着一本《草药学图鉴》，书页里好像夹着一根鹅黄色的长毛。", "opts": [{"k": "A", "t": "抽出那根毛，放在手心查看。", "st": [["机敏", 10], ["知识", 8]], "fl": "", "p": ["又长又软，颜色像晒过太阳的干草。它轻轻从你指缝里漏了下去。"], "subs": []}, {"k": "B", "t": "翻那本《草药学图鉴》。", "st": [["谨慎", 10], ["知识", 12]], "fl": "", "p": ["页边有人用很小的字做了标记：“冰晶草，生于阴湿处，忌火。”“槐梦花，只能在满月夜采集，能够缓解失眠头痛。”", "字迹很轻，像怕吵到谁。", "页边的字很小。你要看哪一段——"], "subs": [{"t": "· 「冰晶草」那一页——夹着一张纸，纸上画着个背药篓的小人。", "st": [["知识", 8]]}, {"t": "· 「槐梦花」那一页——页角被人撕掉了，只剩半个日期。", "st": [["知识", 4]]}]}, {"k": "C", "t": "把头探出走廊查看。", "st": [["说服", 10], ["信任", 10]], "fl": "", "p": ["没有人。窗台上的多肉，有一盆似乎轻轻晃了一下。你注意到了这一点。"], "subs": []}, {"k": "D", "t": "随手拿起桌上的东西，揣进怀里。", "st": [["风险", 10]], "fl": "", "p": ["你刚拿起一支羽毛笔，书页自己翻了一页。风是从哪儿吹来的？"], "subs": []}]}, "7": {"sub": "第 7 轮 · 半幅画", "scene": "走廊墙上挂着一幅画，画布烧掉了半边。\n剩下那一半里，一个绿辫子的姑娘站在花丛前，脸刚好被烧掉了。\n走廊尽头有一扇门，门缝里漏出一点光。", "opts": [{"k": "A", "t": "站在画前，把剩下半幅看仔细。", "st": [["机敏", 10], ["知识", 8]], "fl": "半幅画", "p": ["画角有一行小字，被烧掉了大半，只剩最后一个“娅”字。墨迹有些泛黄了，应该是很久之前的东西。", "◆ 知识 ≥ 20：你觉得这个字有些眼熟——似乎镇上那户花匠家的招牌有些相像，也和…那个墓碑……你有些头疼地回忆着上面的字和这个字是否相同。", "看完那行字，你还想——"], "subs": [{"t": "· 伸手摸一下——墨迹当然已经干透了。", "st": [["知识", 8]]}, {"t": "· 把画翻过来看背板——上面钉着一枚铜钉，钉着半截烧焦的绳。", "st": [["知识", 4]]}]}, {"k": "B", "t": "去推走廊尽头那扇门。", "st": [["谨慎", 10]], "fl": "", "p": ["门缝里的光晃了一下。门从里面被什么抵着，推不开。"], "subs": []}, {"k": "C", "t": "自顾自地发问：“画上的人是谁？”", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["空气沉默了几秒。有个声音懒洋洋地飘上来：“你不是有了猜测么？”", "你惊讶地回过了头，却什么也没有。"], "subs": []}, {"k": "D", "t": "翻过栏杆，顺着外墙的藤蔓往上爬。", "st": [["风险", 10]], "fl": "", "p": ["藤蔓比看上去结实。爬到二楼窗沿时，你听见窗里似乎有人轻轻地“啧”了一声。"], "subs": []}]}, "8": {"sub": "第 8 轮 · 不请自来的客人", "scene": "走廊尽头的门自己开了。\n屋里很暗。靠窗的长凳上坐着一个人，转过脸来——\n鎏金色的长发竖着一对毛茸茸的狐耳，瞳孔是青绿色的，像浸在晨露里的翡翠。\n他的声音不高，落在耳朵里，却像贴在你耳边说：\n“没有收到邀请的客人……谁允许你们擅自闯入的？”", "opts": [{"k": "A", "t": "举起手，说明自己没有恶意，只是被雾困住了。", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["他挑了挑眉，点了点你的心口。“被雾困住的人，不会主动来到这里。”"], "subs": []}, {"k": "B", "t": "不说话，把手放下，站着不动。", "st": [["谨慎", 10], ["信任", 10]], "fl": "收着刀", "p": ["他看了你一会儿，忽然笑了。“……有意思。你们这些进来的人，要么喊打喊杀，要么掉头就跑……你，你和她一样有趣。”"], "subs": []}, {"k": "C", "t": "一边后退一边看：门在哪，窗在哪。", "st": [["机敏", 10], ["知识", 8]], "fl": "", "p": ["他根本不在乎你往哪儿看，朝窗外摆了摆手：“今天风小。想跳可以试试。”"], "subs": []}, {"k": "D", "t": "抄起手边的东西，挡在身前。", "st": [["风险", 10], ["信任", -5]], "fl": "", "p": ["他不躲，只是把尾巴挪了挪位置。“……无趣。”"], "subs": []}]}, "10": {"sub": "第 10 轮 · 灯下", "scene": "少女把杯子推到你面前：“请用。还请不要嫌弃。”茶里漂着几片花瓣，闻着有点清苦。\n魔王斜靠在窗边，尾巴一下一下扫着石板。\n“你从哪儿来？”她问。\n“迷雾外面。”\n（持「赞赏」：菲约多尔把茶朝你推过来——“喝吧。打了两下该渴了。”）", "opts": [{"k": "A", "t": "先道谢，再把茶喝了。", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["“好喝。”她笑了笑。“这是山上采的，加了一点槐梦花。”", "她问你：「还要吗？」"], "subs": [{"t": "· 「要。」——她又给你倒了一杯", "st": [["信任", 3]]}, {"t": "· 「不用了。」", "st": [["谨慎", 2]]}]}, {"k": "B", "t": "问她：“你们为什么把我留下？”", "st": [["机敏", 10], ["知识", 8]], "fl": "", "p": ["“你不是我们留下的。”她指了指底下，“是迷雾把你送进来的。想出去，没那么容易。”"], "subs": []}, {"k": "C", "t": "一边喝茶，一边看窗边那个人。", "st": [["谨慎", 10], ["信任", 5]], "fl": "", "p": ["他没有看你。尾巴却扫到了桌子，你的杯子微微晃动了一下。"], "subs": []}, {"k": "D", "t": "问魔王：“你打算怎么处置我？”", "st": [["风险", 10]], "fl": "", "p": ["“处置？”他歪了歪头笑了一下，“我才对你没兴趣。”"], "subs": []}]}, "11": {"sub": "第 11 轮 · 名字", "scene": "少女在你对面坐下，把一根麻绳缠在手指上又解开。\n“我还不知道该怎么称呼你。”\n窗边那个声音接了一句：“她是塔西娅。你叫她名字就行，不许用别的称呼。”", "opts": [{"k": "A", "t": "报上自己的名字。", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["“我记住了。”她把那根麻绳递过来，“你是第一个主动先告诉我名字的人。”", "她把你的名字轻轻念了一遍，像在试一个新词。", "她把那根麻绳递到你手边。"], "subs": [{"t": "· 「这绳子是做什么的？」——“上吊用的。”她俏皮地眨了眨眼，“骗你的啦~不用紧张。收好吧，或许能帮上你”", "st": [["知识", 8]]}, {"t": "· 接过来，收好。", "st": [["信任", 2]]}]}, {"k": "B", "t": "问她：“塔西娅，你在这里住了多久？”", "st": [["机敏", 10], ["知识", 8]], "fl": "她的名字", "p": ["她想了想。“记不清了。冬天和冬天连在一起，就分不出来了。”"], "subs": []}, {"k": "C", "t": "先不报名字，反问魔王：“怎么称呼你？”", "st": [["谨慎", 10], ["知识", 8]], "fl": "", "p": ["“菲约多尔。”他高傲地朝你抬了抬下巴，“你有这个荣幸认识我。”"], "subs": []}, {"k": "D", "t": "把手拢在袖子里，只说：“你们先告诉我，怎么才能出去。”", "st": [["风险", 10]], "fl": "", "p": ["“出去？”菲约多尔转过头来，“等你死了心再说吧。”"], "subs": []}]}, "12": {"sub": "第 12 轮 · 早饭", "scene": "天亮的时候，塔里飘着面包和蜂蜜的香甜。\n塔西娅在灶台前，围裙上沾着面粉。\n“早安，先来一点牛奶棒和热可可怎么样？其他的还没好。”\n（持「赞赏」：桌角多了一罐蜂蜜。菲约多尔坐在餐桌右边埋头撕咬着煎蛋：“自己舀吧。你运气不错，她可不常做这些。”）", "opts": [{"k": "A", "t": "挽起袖子，过去帮她端盘子、揉面。", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["“面团要这么按。”她握着你的手按了一下，面粉扑到手腕上，冰凉得让你意外。", "你看着手上的面。"], "subs": [{"t": "· 「这是什么？」——“面包。”她想了想“……当然是面包。”", "st": [["信任", 2]]}, {"t": "· 学着她的样子按下去。", "st": [["机敏", 2]]}]}, {"k": "B", "t": "在桌边坐下，问：今天能不能出去看看。", "st": [["谨慎", 10], ["知识", 8], ["风险", -10]], "fl": "", "p": ["“先吃饭。”她把一盘煎得发黄的蛋推到你面前，“出去的话，得求求他。”"], "subs": []}, {"k": "C", "t": "四处转转，看看这座塔的厨房。", "st": [["机敏", 10], ["知识", 8]], "fl": "", "p": ["灶台是石头的，锅是一口大黑锅。墙上码着几捆干草。角落里有一把剪得很秃的扫帚。"], "subs": []}, {"k": "D", "t": "趁他们不注意，独自下楼走到塔门边。", "st": [["风险", 10]], "fl": "", "p": ["门还在。你把手按上去，纹丝不动。回头时，菲约多尔不知什么时候站在楼梯口，抱着胳膊平静地注视着你。"], "subs": []}]}, "13": {"sub": "第 13 轮 · 上午 · 塔顶", "scene": "塔西娅带你上塔顶。风把她的辫子吹起来，挂在栏杆上。\n从这里能看见整片禁林，和远处那一点小小的镇子。\n“你瞧，”她说，“那里是我曾经待过的花店。”", "opts": [{"k": "A", "t": "问她：“你多久没回镇上了？”", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["“好几年了。”她把辫子重新扎起来，“已经不重要了。”", "她又说：“回去过一次，被……打了回来”"], "subs": [{"t": "· 「为什么？」——“他们说我是魔王的爪牙。”", "st": [["知识", 8]]}, {"t": "· 「疼吗？」——她愣了一下，笑出来：“早就不痛了。”", "st": [["信任", 3]]}]}, {"k": "B", "t": "眯眼看那圈雾，数数迷雾离塔有多远。", "st": [["谨慎", 10], ["知识", 8]], "fl": "", "p": ["雾墙像一个罩子，把塔连同整片林子扣在里面。你说不清它有多宽多远。"], "subs": []}, {"k": "C", "t": "看屋顶的石头和被磨平的边。", "st": [["机敏", 10], ["知识", 8]], "fl": "", "p": ["栏杆的漆被磨掉了一段一段的，刚好是手搭着往下看的位置。"], "subs": []}, {"k": "D", "t": "把身子探出栏杆，试试风会不会把人卷走。", "st": [["风险", 10]], "fl": "", "p": ["风从下面托上来，冷得发疼。塔西娅一把攥住你的衣角：“你会掉下去的。”"], "subs": []}]}, "14": {"sub": "第 14 轮 · 下午 · 书房", "scene": "下午，塔西娅在书房晒书。菲约多尔趴在窗台上打盹，尾巴垂到地板。\n书摊了一桌到处都是。有本旧册子写满了字，一半是人类的文字，一半是古怪的符号。", "opts": [{"k": "A", "t": "坐下帮她晒书、翻页。", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["“小心别把干花压了。”她指给你看夹在书里的几朵绿月季，“这些要留着的。”"], "subs": []}, {"k": "B", "t": "拿起那本旧册子，翻那半古怪的符号。", "st": [["机敏", 10], ["知识", 12]], "fl": "", "p": ["“那是他写的。”塔西娅说，“那是妖精的文字，我只看得懂一些。”", "◆ 知识 ≥ 40：那些古怪的符号，你居然看懂了几个——“第七年，大雪，她醒来的时间越来越短了。”", "册子翻到哪一页，由你——"], "subs": [{"t": "· 翻到最后一页——纸上空着一个位置，像是留着写什么东西。", "st": [["知识", 8]]}, {"t": "· 翻到第一页——上头写着：“今日无事。”", "st": [["知识", 4]]}]}, {"k": "C", "t": "问她：那幅烧掉一半的画像，是怎么回事。", "st": [["谨慎", 10], ["知识", 8]], "fl": "", "p": ["她的手停了一下。“那是我父亲为我画的……镇民把这幅画烧了。狐狸抢回来的时候，已经烧成这样了。”"], "subs": []}, {"k": "D", "t": "趁菲约多尔睡着，伸手碰了碰他的尾巴。", "st": [["风险", 10]], "fl": "", "p": ["尾巴尖“嗖”地弹起来，又落下去。他没睁眼，声音含糊：“没礼貌……这不是给你摸的。”"], "subs": []}]}, "15": {"sub": "第 15 轮 · 夜里 · 星星", "scene": "夜里，塔顶很亮。星星低得像伸手就能碰到。\n塔西娅拿了两条毯子，递给你粉色的那条。\n菲约多尔坐在栏杆上，晃着腿，指给你看：“那颗亮的，是谷神。”\n（持「赞赏」：他往旁边挪了挪，让出半截栏杆。）", "opts": [{"k": "A", "t": "披上毯子，靠过去听他们说话。", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["“以前它也是个妖精，帮人类度过荒年，才被封了神位。”他说这话时没看你，看的是星星。"], "subs": [{"t": "· 「后来呢？」——他晃了晃腿：“后来就没人再求它了。人类总是这样……”", "st": [["知识", 8]]}, {"t": "· 「你信吗？」——“我见过。”", "st": [["信任", 2]]}]}, {"k": "B", "t": "问塔西娅：这些星座，你都认得吗。", "st": [["机敏", 10], ["知识", 8]], "fl": "", "p": ["“认得几个。”她指了指，“那个像弓的，是狩猎女神。”"], "subs": []}, {"k": "C", "t": "从毯子里往旁边挪了挪。", "st": [["谨慎", 10], ["信任", 5], ["风险", -10]], "fl": "", "p": ["塔西娅看了你一眼，把毯子往你那边又搭了一角。"], "subs": []}, {"k": "D", "t": "趁他们看星星，往塔顶另一头的栏杆晃悠过去。", "st": [["风险", 10]], "fl": "", "p": ["你走到那头，低头一看——那里的石头缝里长着一小丛绿月季，开得正好。"], "subs": []}]}, "16": {"sub": "第 16 轮 · 你想回家吗", "scene": "夜深了。塔西娅把毯子往你那边紧了紧。\n“明天，他送你回去。”\n她看着远处的雾。\n“你想回家吗？”", "opts": [{"k": "A", "t": "“想。”", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["她盯着你看了一会儿，然后点头。“回去吧。”"], "subs": []}, {"k": "B", "t": "“不想走。”", "st": [], "fl": "LEAVE", "p": ["她愣了一下，然后笑了：“塔里可没人管饭哦。”"], "subs": []}, {"k": "C", "t": "“你们想让我走吗？”", "st": [["机敏", 10], ["信任", 10]], "fl": "", "p": ["她没答，低头把毯子的边角折了两折。“我说了不算。”"], "subs": [{"t": "· 「那谁说了算？」——她低头看了眼塔底：“那扇门。”", "st": [["知识", 8]]}, {"t": "· 不问了，把毯子往上拉了拉。", "st": [["信任", 2]]}]}, {"k": "D", "t": "“我还没想好。”", "st": [["风险", 10]], "fl": "", "p": ["“那就先睡觉吧。”她说。夜风把塔顶的灯吹得晃了一下。"], "subs": []}]}, "17": {"sub": "第 17 轮 · 门", "scene": "塔顶中央，不知什么时候裂开了一道缝。\n缝里不是黑的，是星海——无数光点，慢慢转着。\n菲约多尔站在旁边，抬了抬下巴：“进去。我把它从底下借了上来，它会送你到该去的地方。”\n“如果它不是送你回家——那就是它自己选的。”", "opts": [{"k": "A", "t": "回头说了声“谢谢”，走进光里。", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["“谢什么。”塔西娅在你身后说，“别回头哦，祝你好运。”"], "subs": [{"t": "· 还是回头看了她一眼。", "st": [["信任", 2]]}, {"t": "· 没回头，走进光里。", "st": [["谨慎", 2]]}]}, {"k": "B", "t": "什么也不说，转身走进光里。", "st": [["谨慎", 10]], "fl": "", "p": ["你听见身后有人轻轻“嗯”了一声。"], "subs": []}, {"k": "C", "t": "抓住塔西娅的手，握了一下，再走进去。", "st": [["机敏", 10], ["信任", 10]], "fl": "", "p": ["她的手很凉，回握的时候用力了一点。"], "subs": []}, {"k": "D", "t": "站在门口，回头问：“我还能回来吗？”", "st": [["风险", 10]], "fl": "", "p": ["菲约多尔没有回答。他抬起手，轻轻推了你一把。"], "subs": []}]}, "9h": {"sub": "第 9 轮 · 僵持", "scene": "他站了起来。椅子腿在石地上蹭了一声。\n你攥紧手里的东西，指尖发凉。\n就在这时候，门口传来一个声音——“不许。”\n一个绿辫子的姑娘站在门边，手里还端着一只茶壶。她看看你，又看看他。\n“客人？不是你请来的？”", "opts": [{"k": "A", "t": "把手里的东西收回去，先开口：“我不是来打架的。”", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["她点点头，把茶壶放到桌上。“那就是客人。”", "他的尾巴在椅子扶手上漫不经心地敲了几下。", "她看了你一会儿：“外乡人，你从哪儿来的？”"], "subs": [{"t": "· 「一个很远的地方。说了……你应该也没听过。」", "st": [["信任", 2]]}, {"t": "· 「我不记得了。」——她“嗯”了一声，没再问。", "st": [["知识", 8]]}]}, {"k": "B", "t": "退开半步，慢慢把双手摊开。", "st": [["谨慎", 10], ["信任", 5], ["风险", -10]], "fl": "", "p": ["“还挺识相。”他坐回去又收好了尾巴。"], "subs": []}, {"k": "C", "t": "问那个姑娘：“你是…那个画里的人？”", "st": [["机敏", 10], ["知识", 8]], "fl": "", "p": ["“是我。”她拿了两个杯子倒上茶，把其中一杯往你这边推了推，“花茶，请尝尝吧。”"], "subs": []}, {"k": "D", "t": "趁他们说话，往门口挪过去。", "st": [["风险", 10], ["信任", -5]], "fl": "", "p": ["门在你身后合上了。没有人推它。“别急着走。”那声音从后面飘过来。"], "subs": []}]}, "9f": {"sub": "第 9 轮 · 战斗", "scene": "他没有等你说完。\n一阵风擦着耳朵过去，墙上的挂毯掉了下来。\n剑尖停在半空——握剑的手在抖。你听清了，那个声音在笑。\n“来吧。让我看看你凭什么走到这里。”", "opts": [{"k": "A", "t": "咬紧牙冲上去，朝他挥下去。", "st": [["风险", 10]], "fl": "", "p": ["你冲了上去。", "剑落空了——他只偏了偏头。", "你听见自己的手腕被扣住的声音。"], "subs": []}, {"k": "B", "t": "往侧面一闪，躲到石像背后。", "st": [["机敏", 10]], "fl": "", "p": ["你听见脚步声从石像另一边过去。等你探头，门边多了一个人影——绿发黄眼，正端着一只茶壶靠着门框。"], "subs": []}, {"k": "C", "t": "大喊一声：“等一下！我不是来杀你的！”", "st": [["说服", 10], ["信任", 5]], "fl": "", "p": ["剑尖在你面前停住。他歪了歪头。“那你来做什么？”", "门边的少女开口了：“坏狐狸，茶要凉了哦。”"], "subs": []}, {"k": "D", "t": "转身往门口跑。", "st": [["风险", 10]], "fl": "", "p": ["门在你跑到之前合上了。身后传来一声轻笑：“晚了哦。”"], "subs": []}]}, "b1": {"sub": "第 9 轮 · 战斗 之一", "scene": "他只偏了偏头，抬手就扣住了你的手腕。骨头响了一声，你被按得单膝跪下，又撑着站了起来。\n“不错。”他略带赞许地点了点头，声音不大，“还能站。”\n他把手抬起来，掌心朝下压了压。屋里的风停了。", "opts": [{"k": "A", "t": "横起武器，硬接这一下。", "st": [["机敏", 10]], "fl": "", "dice": false, "stat": ["机敏", 60], "ok": ["剑身被压得弯了。你咬着牙没松手。他“嗯”了一声。"], "fail": ["剑脱了手。你听见自己胸口有什么东西裂开的声音。→ 结局「讨伐？」"]}, {"k": "B", "t": "侧过一步，让开正面，贴着他的手肘转过去。", "st": [["谨慎", 10]], "fl": "", "dice": false, "stat": ["谨慎", 60], "ok": ["你从他胳膊底下钻出来，后背撞在墙上——还站着。"], "fail": ["那一下落在你肩上。你整个人飞了出去。→ 结局「讨伐？」"]}, {"k": "C", "t": "喊他的名字：“菲约多尔！”", "st": [["说服", 10]], "fl": "", "dice": false, "stat": ["说服", 60], "ok": ["他的手在你脸前停住了。“……？”"], "fail": ["你听见自己的声音被那阵风盖了过去。手没有停。→ 结局「讨伐？」"]}, {"k": "D", "t": "闭上眼迎上去，赌一把。", "st": [["风险", 10]], "fl": "", "dice": true, "ok": ["你赌对了。手刀擦着你的耳侧落下，砸在墙上，碎了一角。"], "fail": ["你赌错了。→ 结局「讨伐？」"]}]}, "b2": {"sub": "第 9 轮 · 战斗 之二", "scene": "你还站着。\n他往后退了半步，尾巴在身后慢慢摆。\n“第二下。”\n话音没落，人已经贴到了眼前。", "opts": [{"k": "A", "t": "横剑，挡在胸前。", "st": [["机敏", 10]], "fl": "", "dice": false, "stat": ["机敏", 65], "ok": ["剑折了，但你没退。他看了一眼断剑，眉毛抬了一下。"], "fail": ["你只挡住了半下。→ 结局「讨伐？」"]}, {"k": "B", "t": "矮身往他怀里钻，撞乱他的架势。", "st": [["谨慎", 10]], "fl": "", "dice": false, "stat": ["谨慎", 65], "ok": ["你撞在他胸口，两个人一起撞翻了椅子。他先大笑出了声。"], "fail": ["他的膝盖先到了。→ 结局「讨伐？」"]}, {"k": "C", "t": "盯着他喊：“我找塔西娅！”", "st": [["说服", 10]], "fl": "", "dice": false, "stat": ["说服", 65], "ok": ["这一声很响，整座塔都听见了。他的手迟了一瞬——够了。"], "fail": ["没有人应。他的手没有停。→ 结局「讨伐？」"]}, {"k": "D", "t": "闭上眼，硬挨这一下。", "st": [["风险", 10]], "fl": "", "dice": true, "ok": ["你挨了个正着，撞在墙上滑下来——还喘着气。"], "fail": ["你没能再站起来。→ 结局「讨伐？」"]}]}}, "endings": {"回家": "门在你身后合上了。\n再睁开眼，你站在一条熟悉的街上。天色和你出发那天一模一样，好像什么都没发生过。\n你摸了摸口袋——里头躺着一枝干掉的绿月季，花瓣薄得像上了一层釉。\n后来你把这件事讲给朋友听。朋友看了你半天，说：“{名字}，你是不是睡糊涂了。”\n你笑了一下，没再解释。\n只有你自己知道，那几天里有人叫过你的名字。", "混沌": "门在你身后合上。星海围了过来，很轻，一点也不疼。\n你想开口说点什么，张了张嘴，发现自己已经记不清“{名字}”该怎么念了。\n第二天，罗萨马尔的人说，昨夜塔顶的灯灭了一瞬。\n没有人在意。只有风，还在一遍遍地念一个名字。", "讨伐": "剑落空了。\n你只撑了那么久。\n三天后，罗萨马尔的人在镇口竖了块石牌，上面刻着：{名字}，一个敢向魔王挥剑的勇者。\n没有人知道那天塔里发生了什么。\n那圈雾墙还在，谁也没放过。", "留下": "“我不想走。”你说。\n她愣了一下，然后笑了：“塔里没人管饭。”\n第二天，地下室那间堆杂物的小屋被收拾了出来。窗台上多了一盆绿月季。\n塔里的人不再叫你 {名字}——他们给你另起了一个名字，只有这座塔会这么叫。\n你偶尔也会想家。只是那扇窗外的雾，一天比一天顺眼。", "走丢": "你走得太深了。\n雾吞掉了身后那盏灯，又吞掉了脚下的路。\n你起初还数着步子，后来连数都忘了。\n有人说，迷雾里偶尔能听见有人在喊自己的名字。\n{名字}——你听见有人这样喊。\n你张了张嘴，应了一声。声音不大，落进雾里，没有回响。"}, "easter": [{"t": "故事书", "x": "第二天你收拾书架，发现多了一本没见过的旧书。封面是那幅烧了一半的画：绿辫子的姑娘，旁边站着一个金头发、耳尖尖的人。书名叫《琉璃翠》。翻开扉页，上面只有一行字：\n“致回来的客人。”", "fl": "半幅画"}, {"t": "一盆琉璃翠", "x": "窗台上不知什么时候多了一盆绿月季，花盆还是旧报纸包着的。你翻了翻报纸，找不到日期。\n你把花搬到有光的地方，浇了第一次水。", "fl": "琉璃翠"}, {"t": "一罐蜂蜜", "x": "厨房柜子里多了一罐蜂蜜。罐口沾着一点金黄色的毛。你尝了一口，甜里有一点苦。", "fl": "收着刀"}, {"t": "一声名字", "x": "夜里你听见窗外有人叫了你一声。很轻，像从很远的地方飘过来的。\n你应了一声。\n窗外什么也没有。只有风，和一阵很轻的铃铛声。", "fl": "她的名字"}, {"t": "什么都没带上（兜底彩蛋）", "x": "第二天你去花店。店员指着窗台那盆绿月季说：“这盆不卖。有人订了，说是等一个回来的客人。”", "fl": ""}], "cards": [{"t": "罗萨马尔", "x": "花之都。帝国西南方的一座小城，家家门口都摆着花，月季最多。\n镇子西头有一家花店，橱窗里那盆绿月季，不卖。"}, {"t": "禁林与高塔", "x": "城北三里，一圈雾围住的林子。\n林子正中间立着一座塔，塔门常年开着。进去的人多，出来的人少。"}, {"t": "迷雾", "x": "据说是时空交界处产生的奇异现象，不稳定，时常引起一些奇怪的事件。\n如今有菲约多尔的看守，稳定多了。"}, {"t": "塔西娅", "x": "花匠收养的继女。为采一味药，自愿做了进禁林的向导。\n如今与狐妖同行。围裙上总沾着面粉，做饭很好吃。"}, {"t": "菲约多尔", "x": "塔里的魔王，九尾狐。鎏金长发，耳尖一对毛，眼睛是青绿色的。\n镇上悬赏他一千金币。塔里的人说，他连剑都很少拔。爱喝蜂蜜。"}, {"t": "塔里的书房", "x": "书顶到天花板，窗台上摆着三盆多肉，天天浇水。\n书里夹着一根鹅黄色的长毛，还有几朵干了的绿月季。\n墙上挂着半幅画——脸被烧掉的那一半。"}, {"t": "琉璃翠", "x": "罗萨马尔的一种绿月季，花瓣薄得像上过一层釉。花店的橱窗里摆着几盆，不卖。\n童谣里也唱它：琉璃翠，琉璃脆，琉璃坠，琉璃碎……"}, {"t": "门", "x": "塔顶中央裂开的一道缝。缝里不是黑的，是星海。\n菲约多尔说，它会把人送到该去的地方。"}]};
+
+var cover = document.getElementById('cover');
+var linesEl = document.getElementById('lines');
+var namebox = document.getElementById('namebox');
+var nameInput = document.getElementById('nameInput');
+var nameBtn = document.getElementById('nameBtn');
+var tap = document.getElementById('tap');
+var blood = document.getElementById('blood');
+var dim = document.getElementById('dim');
+var flash = document.getElementById('flash');
+var bgm = document.getElementById('bgm');
+var bgmBtn = document.getElementById('bgmBtn');
+var stage = document.querySelector('.stage');
+
+var gGame = document.getElementById('game');
+var gBrand = document.getElementById('gBrand');
+var gTitle = document.getElementById('gTitle');
+var gSub = document.getElementById('gSub');
+var gScene = document.getElementById('gScene');
+var gOpts = document.getElementById('gOpts');
+var gNext = document.getElementById('gNext');
+var gStats = document.getElementById('gStats');
+
+var state = 'cover';
+var playerName = '';
+var step = 0;
+var ctx = null;
+var userPaused = false;
+
+function buildBlood() {
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'bsvg');
+  svg.setAttribute('viewBox', '0 0 390 560');
+
+  var defs = '<defs>' +
+    '<linearGradient id="bldG" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#3f0202"/><stop offset="0.3" stop-color="#6a0606"/>' +
+      '<stop offset="0.78" stop-color="#8a0c0c"/><stop offset="1" stop-color="#560303"/></linearGradient>' +
+    '<linearGradient id="hl" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#ffffff" stop-opacity="0"/>' +
+      '<stop offset="0.3" stop-color="#ffd7d7" stop-opacity="0.5"/>' +
+      '<stop offset="0.55" stop-color="#ffd7d7" stop-opacity="0.12"/>' +
+      '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>' +
+    '<filter id="rough" x="-8%" y="-8%" width="116%" height="116%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.011 0.028" numOctaves="3" seed="7" result="n"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>' +
+    '</filter>' +
+    '<filter id="blurEdge" x="-60%" y="-30%" width="220%" height="160%">' +
+      '<feGaussianBlur stdDeviation="2.6"/></filter>' +
+    '<filter id="blurSoft" x="-40%" y="-40%" width="180%" height="180%">' +
+      '<feGaussianBlur stdDeviation="1.1"/></filter>' +
+  '</defs>';
+
+  var body = '';
+  var seedCounter = 400;
+  var pd = 'M0,0 H390 V' + (34 + Math.random() * 12).toFixed(1);
+  for (var x = 372; x >= 0; x -= 24) {
+    var yy = 26 + Math.random() * 32 + Math.sin(x / 55) * 8;
+    pd += ' L' + x + ',' + yy.toFixed(1);
+  }
+  pd += ' L0,0 Z';
+  body += '<path d="' + pd + '" fill="#6b0707" opacity="0.55" filter="url(#blurEdge)"/>';
+  body += '<path class="pool" d="' + pd + '" fill="url(#bldG)"/>';
+  body += '<path class="pool" d="' + pd + '" fill="none" stroke="#270101" stroke-width="0.6" stroke-opacity="0.5"/>';
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  function drip(x, w, L, delay, idx) {
+    var hb = L;
+    var d = 'M' + (x - w / 2).toFixed(1) + ',0' +
+      ' L' + (x - w / 2).toFixed(1) + ',' + (hb - w).toFixed(1) +
+      ' C' + (x - w / 2).toFixed(1) + ',' + (hb - w * 0.12).toFixed(1) + ' ' + (x - w * 0.6).toFixed(1) + ',' + hb.toFixed(1) + ' ' + x.toFixed(1) + ',' + hb.toFixed(1) +
+      ' C' + (x + w * 0.6).toFixed(1) + ',' + hb.toFixed(1) + ' ' + (x + w / 2).toFixed(1) + ',' + (hb - w * 0.12).toFixed(1) + ' ' + (x + w / 2).toFixed(1) + ',' + (hb - w).toFixed(1) +
+      ' L' + (x + w / 2).toFixed(1) + ',0 Z';
+    var g = '<g class="dripg" style="--d:' + (1.5 + L / 120).toFixed(2) + 's;--dl:' + delay.toFixed(2) + 's">';
+    g += '<path d="' + d + '" fill="#7a0808" opacity="0.42" filter="url(#blurEdge)"/>';
+    g += '<path d="' + d + '" fill="url(#bldG)"/>';
+    g += '<path d="' + d + '" fill="none" stroke="#2a0101" stroke-width="0.55" stroke-opacity="0.55"/>';
+    g += '<clipPath id="cp' + idx + '"><path d="' + d + '"/></clipPath>';
+    g += '<g clip-path="url(#cp' + idx + ')">' +
+      '<rect x="' + (x - w / 2).toFixed(1) + '" y="0" width="' + w.toFixed(1) + '" height="' + hb.toFixed(1) + '" fill="url(#hl)" transform="translate(' + (-w * 0.14).toFixed(1) + ',0)" opacity="0.85"/>' +
+      '<ellipse cx="' + (x + w * 0.15).toFixed(1) + '" cy="' + (hb - w * 0.95).toFixed(1) + '" rx="' + (w * 0.2).toFixed(1) + '" ry="' + (w * 0.32).toFixed(1) + '" fill="#ffb9b9" opacity="0.3" filter="url(#blurSoft)"/>' +
+      '</g>';
+    if (Math.random() < 0.5) {
+      var cy = hb + rnd(8, 48), rr = rnd(1.3, 3.2);
+      g += '<circle cx="' + (x + rnd(-4, 4)).toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + rr.toFixed(1) + '" fill="#5a0404" opacity="0.9"/>' +
+        '<circle cx="' + (x - rr * 0.3).toFixed(1) + '" cy="' + (cy - rr * 0.3).toFixed(1) + '" r="' + (rr * 0.35).toFixed(1) + '" fill="#ffcfcf" opacity="0.35"/>';
+    }
+    g += '</g>';
+    return g;
+  }
+
+  var group = '<g filter="url(#rough)">';
+  var xs = [16, 48, 76, 104, 132, 158, 186, 214, 240, 268, 296, 322, 350, 374];
+  for (var i = 0; i < xs.length; i++) {
+    if (Math.random() < 0.2) continue;
+    var xx = xs[i] + rnd(-7, 7);
+    var ww = rnd(4.5, 11);
+    var LL = (i % 5 === 0) ? rnd(150, 240) : rnd(26, 110);
+    group += drip(xx, ww, LL, rnd(0, 0.7), seedCounter++);
+    if (Math.random() < 0.5) {
+      group += drip(xx + rnd(6, 14), rnd(2.6, 4.4), rnd(14, 56), rnd(0.2, 0.9), seedCounter++);
+    }
+  }
+  for (var j = 0; j < 26; j++) {
+    var sx = rnd(4, 386), sy = rnd(60, 400), sr = rnd(0.7, 2.4);
+    group += '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + sr.toFixed(1) + '" fill="#5c0404" opacity="' + rnd(0.35, 0.85).toFixed(2) + '"/>';
+  }
+  group += '</g>';
+  body += group;
+
+  svg.innerHTML = defs + body;
+  document.getElementById('blood').appendChild(svg);
+}
+buildBlood();
+
+function audioCtx() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+function ding(t, f, vol) {
+  var c = ctx;
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0006, t + 1.5);
+  o.connect(g).connect(c.destination);
+  o.start(t); o.stop(t + 1.6);
+  var o2 = c.createOscillator(), g2 = c.createGain();
+  o2.type = 'sine'; o2.frequency.value = f * 2.76;
+  g2.gain.setValueAtTime(0, t);
+  g2.gain.linearRampToValueAtTime(vol * 0.32, t + 0.005);
+  g2.gain.exponentialRampToValueAtTime(0.0004, t + 0.8);
+  o2.connect(g2).connect(c.destination);
+  o2.start(t); o2.stop(t + 0.9);
+  var o3 = c.createOscillator(), g3 = c.createGain();
+  o3.type = 'sine'; o3.frequency.value = f * 5.4;
+  g3.gain.setValueAtTime(0, t);
+  g3.gain.linearRampToValueAtTime(vol * 0.12, t + 0.004);
+  g3.gain.exponentialRampToValueAtTime(0.0003, t + 0.45);
+  o3.connect(g3).connect(c.destination);
+  o3.start(t); o3.stop(t + 0.5);
+}
+function bell() {
+  audioCtx();
+  var t0 = ctx.currentTime + 0.05;
+  [0, 0.16, 0.78, 0.94].forEach(function (d, i) {
+    ding(t0 + d, (i % 2) ? 2349 : 1976, 0.13);
+  });
+  [1.7, 1.86].forEach(function (d, i) { ding(t0 + d, i ? 2349 : 1976, 0.08); });
+}
+
+function addLine(text) {
+  var p = document.createElement('p');
+  p.textContent = text;
+  if (step <= 2) p.className = 'dim';
+  linesEl.appendChild(p);
+  return p;
+}
+
+var introLines = [
+  '“您好，请问您是……”',
+  '“迷失在迷雾的外乡人？”',
+  '“还是……前来讨伐魔王的勇者大人？”',
+  '“请告诉我您的名字……”'
+];
+
+function showNameBox() {
+  namebox.classList.add('show');
+  tap.style.display = 'none';
+  setTimeout(function () { nameInput.focus(); }, 500);
+}
+
+function advanceIntro() {
+  if (step < introLines.length) {
+    addLine(introLines[step]);
+    step++;
+    if (step === introLines.length) showNameBox();
+  }
+}
+
+cover.addEventListener('click', function () {
+  if (state !== 'cover') return;
+  state = 'intro';
+  cover.classList.add('hide');
+  setTimeout(function () { cover.style.display = 'none'; }, 700);
+  audioCtx();
+  tap.style.display = 'block';
+  advanceIntro();
+});
+
+function confirmName() {
+  if (state !== 'intro') return;
+  var v = (nameInput.value || '').trim();
+  if (!v) {
+    nameInput.classList.add('shake');
+    setTimeout(function () { nameInput.classList.remove('shake'); }, 300);
+    nameInput.focus();
+    return;
+  }
+  playerName = v;
+  state = 'float';
+  var r = nameInput.getBoundingClientRect();
+  var f = document.createElement('div');
+  f.className = 'floater';
+  f.textContent = v;
+  f.style.top = (r.top + r.height / 2) + 'px';
+  document.body.appendChild(f);
+  requestAnimationFrame(function () {
+    f.classList.add('on');
+    stage.style.transition = 'opacity .8s ease';
+    stage.style.opacity = '0';
+    tap.style.display = 'none';
+    requestAnimationFrame(function () {
+      f.style.top = '50vh';
+      f.style.fontSize = '40px';
+      f.style.letterSpacing = '10px';
+    });
+  });
+  setTimeout(function () { startPrelude(f); }, 1900);
+}
+
+nameBtn.addEventListener('click', confirmName);
+nameInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') confirmName(); });
+
+var prel = [];
+function buildPrelude() {
+  prel = [
+    function () { addLine('“叮铃铃……叮铃铃……”'); },
+    function () { addLine('“琉璃翠……琉璃脆……琉璃坠……琉璃碎……”'); },
+    function () { addLine('清脆空灵的银铃声，伴着朦胧缥缈的童谣哼唱，' + playerName + '从迷雾中缓缓醒来。'); },
+    function () { addLine('这里是哪里？'); },
+    function () { addLine('前方隐约有微光闪烁，去看看吧。'); },
+    function () { addLine('向前。'); },
+    function () { addLine('向前。'); },
+    function () {
+      var p = addLine('不要回头，不要——');
+      state = 'bloodline';
+      setTimeout(function () {
+        p.classList.add('red');
+        blood.classList.add('on');
+        dim.classList.add('on');
+      }, 300);
+    },
+    function () { flashAndGo(); }
+  ];
+}
+
+function startPrelude(floater) {
+  state = 'prelude';
+  step = 0;
+  if (floater && floater.parentNode) floater.parentNode.removeChild(floater);
+  linesEl.innerHTML = '';
+  namebox.classList.remove('show');
+  stage.style.opacity = '1';
+  buildPrelude();
+  bell();
+  tap.style.display = 'block';
+  tap.textContent = '轻 点 继 续';
+  advancePrelude();
+}
+
+function advancePrelude() {
+  if (step < prel.length) {
+    prel[step]();
+    step++;
+  }
+}
+
+function flashAndGo() {
+  state = 'flash';
+  tap.style.display = 'none';
+  var p = addLine('不要忘记■■■');
+  p.className = 'brief';
+  setTimeout(function () { if (p.parentNode) p.remove(); }, 520);
+  setTimeout(function () {
+    flash.style.opacity = '1';
+    setTimeout(function () {
+      linesEl.innerHTML = '';
+      namebox.classList.remove('show');
+      linesEl.style.display = 'none';
+      gGame.classList.add('show');
+      bgmBtn.classList.add('show');
+      window.scrollTo(0, 0);
+      dim.classList.remove('on');
+      blood.classList.remove('on');
+      state = 'game';
+      tryPlayMusic();
+      showBlock('1');
+      setTimeout(function () { flash.style.opacity = '0'; }, 120);
+    }, 260);
+  }, 760);
+}
+
+/* ——— 背景音乐 ——— */
+function tryPlayMusic() {
+  if (userPaused || !bgm.paused) return;
+  bgm.volume = 0.45;
+  var pr = bgm.play();
+  if (pr && pr.then) pr.then(function () { bgmBtn.textContent = '♪ 播放中'; }).catch(function () {});
+}
+bgmBtn.addEventListener('click', function (e) {
+  e.stopPropagation();
+  if (bgm.paused) { userPaused = false; tryPlayMusic(); }
+  else { userPaused = true; bgm.pause(); }
+});
+
+/* ——— 点击推进（导入 / 引子） ——— */
+document.addEventListener('click', function (e) {
+  if (e.target.closest('#cover') || e.target.closest('#bgmBtn') || e.target.closest('#namebox')) return;
+  if (e.target.closest('#game') || e.target.closest('.screen')) return;
+  if (state === 'intro') advanceIntro();
+  else if (state === 'prelude' || state === 'bloodline') advancePrelude();
+});
+
+/* ================= 游戏 ================= */
+var S = { 谨慎: 30, 说服: 30, 机敏: 30, 信任: 30, 风险: 20, 知识: 0 };
+var F = {};
+var curKey = null, curBlk = null, curLetter = '', nextFn = null;
+
+function renderStats() {
+  gStats.innerHTML = '';
+  ['谨慎', '说服', '机敏', '信任', '风险', '知识'].forEach(function (k) {
+    var sp = document.createElement('span');
+    sp.textContent = k + ' ' + S[k];
+    gStats.appendChild(sp);
+  });
+}
+function stLabel(st) {
+  return st.map(function (x) { return x[0] + (x[1] > 0 ? '+' : '') + x[1]; }).join('　');
+}
+function applySt(st) {
+  (st || []).forEach(function (x) { S[x[0]] += x[1]; });
+  renderStats();
+}
+function addP(parent, text) {
+  var p = document.createElement('p');
+  p.textContent = text;
+  parent.appendChild(p);
+  return p;
+}
+function note(text) {
+  var d = document.createElement('div');
+  d.className = 'note';
+  d.textContent = text;
+  gScene.appendChild(d);
+  return d;
+}
+function condShow(line) {
+  if (line.indexOf('（持「赞赏」') === 0) return !!F['赞赏'];
+  var m = line.match(/^◆\s*知识\s*≥\s*(\d+)：?(.*)$/);
+  if (m) return S['知识'] >= parseInt(m[1], 10);
+  return true;
+}
+function condText(line) {
+  var m = line.match(/^◆\s*知识\s*≥\s*(\d+)：?(.*)$/);
+  return m ? m[2] : line;
+}
+function showNext() {
+  gNext.className = 'nextbtn show';
+}
+function hideNext() {
+  gNext.className = 'nextbtn';
+}
+
+function showBlock(key) {
+  curKey = key;
+  curBlk = G.blocks[key];
+  curLetter = '';
+  nextFn = null;
+  if (key === '1') { gBrand.style.display = 'block'; gTitle.style.display = 'block'; }
+  else { gBrand.style.display = 'none'; gTitle.style.display = 'none'; }
+  gSub.textContent = curBlk.sub || '';
+  gScene.innerHTML = '';
+  gOpts.innerHTML = '';
+  hideNext();
+  (curBlk.scene || '').split('\n').forEach(function (l) {
+    if (!l.trim()) return;
+    if (!condShow(l)) return;
+    addP(gScene, condText(l));
+  });
+  curBlk.opts.forEach(function (o, i) {
+    var li = document.createElement('li');
+    var k = document.createElement('span');
+    k.className = 'k';
+    k.textContent = o.k;
+    var t = document.createElement('span');
+    t.textContent = o.t;
+    li.appendChild(k);
+    li.appendChild(t);
+    li.addEventListener('click', function () { pickOpt(i); });
+    gOpts.appendChild(li);
+  });
+  renderStats();
+  window.scrollTo(0, 0);
+}
+
+function pickOpt(i) {
+  if (curKey === 'b1' || curKey === 'b2') { pickFight(i); return; }
+  var o = curBlk.opts[i];
+  curLetter = o.k;
+  gOpts.innerHTML = '';
+  applySt(o.st);
+  if (o.st && o.st.length) note(stLabel(o.st));
+  if (o.fl) F[o.fl] = true;
+  (o.p || []).forEach(function (l) {
+    if (!l.trim()) return;
+    if (!condShow(l)) return;
+    addP(gScene, condText(l));
+  });
+  if (o.subs && o.subs.length) {
+    o.subs.forEach(function (sb) {
+      var li = document.createElement('li');
+      var k = document.createElement('span');
+      k.className = 'k';
+      k.textContent = '·';
+      var t = document.createElement('span');
+      t.textContent = sb.t.replace(/^·\s*/, '');
+      li.appendChild(k);
+      li.appendChild(t);
+      li.addEventListener('click', function () {
+        gOpts.innerHTML = '';
+        applySt(sb.st);
+        if (sb.st && sb.st.length) note(stLabel(sb.st));
+        addP(gScene, sb.t);
+        nextFn = goNext;
+        showNext();
+      });
+      gOpts.appendChild(li);
+    });
+  } else {
+    nextFn = goNext;
+    showNext();
+  }
+}
+
+function pickFight(i) {
+  var o = curBlk.opts[i];
+  curLetter = o.k;
+  gOpts.innerHTML = '';
+  var ok = true;
+  if (o.dice) ok = Math.random() < 0.5;
+  else if (o.stat) ok = S[o.stat[0]] >= o.stat[1];
+  applySt(o.st);
+  if (o.st && o.st.length) note(stLabel(o.st));
+  (ok ? o.ok : o.fail).forEach(function (l) { addP(gScene, l); });
+  if (ok) {
+    if (curKey === 'b1') {
+      nextFn = function () { showBlock('b2'); };
+    } else {
+      F['赞赏'] = true;
+      S['信任'] += 10;
+      renderStats();
+      note('赞赏 · 信任+10');
+      nextFn = function () { showBlock('10'); };
+    }
+  } else {
+    nextFn = function () { doEnding('讨伐'); };
+  }
+  showNext();
+}
+
+function goNext() {
+  var k = curKey;
+  if (k === '8') { return showBlock((S.信任 >= 60 || S.说服 >= 70) ? '9h' : '9f'); }
+  if (k === '9h') { return showBlock('10'); }
+  if (k === '9f') { return showBlock(curLetter === 'A' ? 'b1' : '10'); }
+  if (k === '16' && curLetter === 'B') { return doEnding('留下'); }
+  if (k === '17') { return judge(); }
+  showBlock(String(parseInt(k, 10) + 1));
+}
+
+function judge() {
+  if (S.风险 >= 80 && S.机敏 < 70) return doEnding('走丢');
+  if (S.信任 > 90 || (S.谨慎 + S.说服 + S.机敏 >= 210 && S.信任 >= 50)) return doEnding('回家');
+  return doEnding('混沌');
+}
+
+var endTitle = document.getElementById('endTitle');
+var endText = document.getElementById('endText');
+var easterEl = document.getElementById('easter');
+var endNext = document.getElementById('endNext');
+var endingEl = document.getElementById('ending');
+
+function doEnding(name) {
+  gGame.classList.remove('show');
+  stage.classList.remove('show');
+  endingEl.classList.remove('show');
+  endTitle.textContent = name;
+  endText.innerHTML = '';
+  easterEl.innerHTML = '';
+  (G.endings[name] || '').split('\n').forEach(function (l) {
+    addP(endText, l.replace(/\{名字\}/g, playerName));
+  });
+  if (name === '回家') {
+    var hit = G.easter.filter(function (x) { return x.fl && F[x.fl]; });
+    if (!hit.length) hit = [G.easter[G.easter.length - 1]];
+    hit.forEach(function (x) {
+      var h = document.createElement('h2');
+      h.textContent = x.t;
+      easterEl.appendChild(h);
+      x.x.split('\n').forEach(function (l) { addP(easterEl, l); });
+    });
+  }
+  endingEl.classList.add('show');
+  endingEl.scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+
+endNext.addEventListener('click', function () { showCards(); });
+
+var cardList = document.getElementById('cardList');
+function showCards() {
+  endingEl.classList.remove('show');
+  cardList.innerHTML = '';
+  G.cards.forEach(function (c) {
+    var d = document.createElement('div');
+    d.className = 'card';
+    var inn = document.createElement('div');
+    inn.className = 'in';
+    var fr = document.createElement('div');
+    fr.className = 'face front';
+    fr.textContent = c.t;
+    var bk = document.createElement('div');
+    bk.className = 'face back';
+    c.x.split('\n').forEach(function (l) {
+      var p = document.createElement('p');
+      p.textContent = l;
+      bk.appendChild(p);
+    });
+    inn.appendChild(fr);
+    inn.appendChild(bk);
+    d.appendChild(inn);
+    d.addEventListener('click', function () { d.classList.toggle('flip'); });
+    cardList.appendChild(d);
+  });
+  document.getElementById('cards').classList.add('show');
+  document.getElementById('cards').scrollTop = 0;
+}
+
+document.getElementById('cardsNext').addEventListener('click', function () {
+  document.getElementById('cards').classList.remove('show');
+  document.getElementById('freetalk').classList.add('show');
+});
+
+gNext.addEventListener('click', function () {
+  if (nextFn) { var fn = nextFn; nextFn = null; fn(); }
+});
+
+/* ——— 口令门 ——— */
+(function () {
+  var gi = document.getElementById('gateInput');
+  var gb = document.getElementById('gateBtn');
+  var gm = document.getElementById('gateMsg');
+  var gate = document.getElementById('gate');
+  function tryGate() {
+    if ((gi.value || '').trim() === '琉璃翠') {
+      gate.style.display = 'none';
+    } else {
+      gm.textContent = '不 对';
+      gi.value = '';
+      gi.focus();
+    }
+  }
+  gb.addEventListener('click', tryGate);
+  gi.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryGate(); });
+})();
+</script>
+</body>
+</html>
