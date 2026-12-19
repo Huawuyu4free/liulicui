@@ -390,7 +390,7 @@ function confirmName() {
     return;
   }
   playerName = v;
-  loopMode = v.indexOf('轮回') >= 0;
+  loopMode = (v.replace(/[\s?？]/g, '') === '轮回');
   state = 'float';
   var r = nameInput.getBoundingClientRect();
   var f = document.createElement('div');
