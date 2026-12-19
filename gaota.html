@@ -54,7 +54,7 @@ body{margin:0;background:#ece7dc url(gt_bgfront.jpg) center/cover no-repeat;back
 .nextbtn{display:none;margin:26px auto 0;width:190px;padding:11px 14px;border:1px solid rgba(82,52,28,.55);border-radius:3px;background:rgba(255,249,235,.32);text-align:center;font-size:14px;letter-spacing:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nextbtn.show{display:block}
 .note{font-size:12px;text-align:center;letter-spacing:1px;opacity:.5;margin:8px 0 4px}
-#gStats{margin-top:34px;font-size:11px;letter-spacing:1px;text-align:center;opacity:.42;line-height:2}
+#gStats{display:none;margin-top:34px;font-size:11px;letter-spacing:1px;text-align:center;opacity:.42;line-height:2}
 #gStats span{display:inline-block;white-space:nowrap;margin:0 7px}
 .screen{position:fixed;inset:0;z-index:12;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding:56px 30px 70px}
 .screen.show{display:block}
@@ -139,7 +139,7 @@ body{margin:0;background:#ece7dc url(gt_bgfront.jpg) center/cover no-repeat;back
     <div class="rule"></div>
     <div class="scene" id="endText"></div>
     <div id="easter"></div>
-    <div class="nextbtn" id="endNext">继 续</div>
+    <div class="nextbtn show" id="endNext">继 续</div>
   </div>
 </div>
 
@@ -147,7 +147,7 @@ body{margin:0;background:#ece7dc url(gt_bgfront.jpg) center/cover no-repeat;back
   <div class="wrap">
     <div class="label">翻 页 卡 片</div>
     <div id="cardList"></div>
-    <div class="nextbtn" id="cardsNext">继 续</div>
+    <div class="nextbtn show" id="cardsNext">继 续</div>
   </div>
 </div>
 
@@ -162,7 +162,7 @@ body{margin:0;background:#ece7dc url(gt_bgfront.jpg) center/cover no-repeat;back
       <p class="rline" id="rcEaster"></p>
       <p class="rquote" id="rcQuote"></p>
     </div>
-    <div class="nextbtn" id="rcNext">继 续</div>
+    <div class="nextbtn show" id="rcNext">继 续</div>
   </div>
 </div>
 
@@ -530,13 +530,7 @@ function addP(parent, text) {
   parent.appendChild(p);
   return p;
 }
-function note(text) {
-  var d = document.createElement('div');
-  d.className = 'note';
-  d.textContent = text;
-  gScene.appendChild(d);
-  return d;
-}
+function note(text) { return null; }
 function condShow(line) {
   if (line.indexOf('（持「赞赏」') === 0) return !!F['赞赏'];
   var m = line.match(/^◆\s*知识\s*≥\s*(\d+)：?(.*)$/);
@@ -763,9 +757,7 @@ function showResult() {
   document.getElementById('cards').classList.remove('show');
   document.getElementById('rcName').textContent = playerName;
   document.getElementById('rcEnd').textContent = '结局 · ' + endingName;
-  document.getElementById('rcStats').innerHTML =
-    '谨慎 ' + S['谨慎'] + '　说服 ' + S['说服'] + '　机敏 ' + S['机敏'] + '<br>' +
-    '信任 ' + S['信任'] + '　风险 ' + S['风险'] + '　知识 ' + S['知识'];
+  document.getElementById('rcStats').style.display = 'none';
   var got = BRANCHES.filter(function (f) { return F[f]; });
   document.getElementById('rcFlags').textContent = '触发的支线：' + (got.length ? got.join(' · ') : '无');
   document.getElementById('rcEaster').textContent = '彩蛋：' + (lastEaster.length ? lastEaster.join(' · ') : '—');
