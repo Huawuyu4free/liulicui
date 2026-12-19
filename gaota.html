@@ -594,7 +594,7 @@ function goNext() {
 
 function judge() {
   if (S.风险 >= 80 && S.机敏 < 70) return doEnding('迷失');
-  if (S.信任 > 90 || (S.谨慎 + S.说服 + S.机敏 >= 210 && S.信任 >= 50)) return doEnding('回家');
+  if (S.信任 > 90 || (S.谨慎 + S.说服 + S.机敏 >= 210 && S.信任 >= 58)) return doEnding('回家');
   return doEnding('混沌');
 }
 
