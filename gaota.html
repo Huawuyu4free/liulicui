@@ -133,7 +133,7 @@ body{margin:0;background:#ece7dc url(gt_bgfront.jpg) center/cover no-repeat;back
 
 <div class="screen" id="ending">
   <div class="wrap">
-    <div class="label">结 局</div>
+    <div class="label" id="endLabel">结 局</div>
     <h1 id="endTitle"></h1>
     <div class="rule"></div>
     <div class="scene" id="endText"></div>
@@ -610,7 +610,9 @@ var lastEaster = [];
 function loopReset() {
   gGame.classList.remove('show');
   endingEl.classList.remove('show');
-  endTitle.textContent = '轮回';
+  document.getElementById('endLabel').textContent = '轮 回';
+  endTitle.textContent = '第 ' + (LOOP + 2) + ' 遍';
+  endNext.textContent = '进 入 第 ' + (LOOP + 2) + ' 遍';
   endText.innerHTML = '';
   easterEl.innerHTML = '';
   var txt = ((G.loop || {}).reset || [])[LOOP] || '';
@@ -639,6 +641,8 @@ function doEnding(name) {
   stage.classList.remove('show');
   endingEl.classList.remove('show');
   endingName = name;
+  document.getElementById('endLabel').textContent = '结 局';
+  endNext.textContent = '继 续';
   endTitle.textContent = name;
   endText.innerHTML = '';
   easterEl.innerHTML = '';
