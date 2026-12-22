@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>绿色蛋糕</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"CakeRound","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#fffaf0,#f4faea 55%,#e4f3d3);color:#55643f;overflow:hidden;user-select:none}
+#app{height:100%;display:flex;flex-direction:column;padding:12px 16px 18px}
+#topbar{display:flex;justify-content:space-between;font-size:13px;color:#93a37d;letter-spacing:1px;padding:2px 4px}
+#stagewrap{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
+svg#stage{width:100%;height:100%;max-height:62vh}
+#panel{min-height:180px;display:flex;flex-direction:column;gap:10px;justify-content:flex-end}
+.hint{text-align:center;font-size:17px;color:#6d7d54;padding:2px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.btn{border:none;border-radius:999px;padding:13px 22px;font-family:inherit;font-size:16px;background:#fff;color:#55643f;box-shadow:0 2px 0 #d9e6c3,0 4px 10px rgba(120,150,90,.12);cursor:pointer;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:#9ed26f;color:#fff;box-shadow:0 3px 0 #7fb455}
+.btn.big{width:100%;padding:16px;font-size:18px}
+.btn.ghost{background:#fff8e5}
+.chip{border:2px solid #d8e8c0;background:#fffdf6;border-radius:14px;padding:10px 12px;font-size:14px;font-family:inherit;color:#5b6b44;cursor:pointer;line-height:1.2;text-align:center;min-width:84px}
+.chip.on{border-color:#8cc255;background:#f0fbdf;box-shadow:0 0 0 3px rgba(140,194,85,.18)}
+.chip.locked{border-style:dashed;border-color:#dfb9b9;background:#fff4f4;color:#a56a6a;cursor:default}
+.chip small{display:block;font-size:11px;opacity:.75;margin-top:3px}
+#bubble{position:absolute;left:50%;top:2%;transform:translateX(-50%);background:#fff;border-radius:22px;padding:12px 20px;font-size:16px;color:#5b6b44;box-shadow:0 4px 16px rgba(120,150,90,.18);opacity:0;transition:opacity .35s,transform .35s;max-width:88%;text-align:center;line-height:1.5}
+#bubble.show{opacity:1;transform:translateX(-50%) translateY(6px)}
+#bubble:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+#ending{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;z-index:50}
+#ending.on{display:flex}
+#ending .frame{background:rgba(255,255,255,.9);border-radius:26px;padding:26px 22px;box-shadow:0 8px 30px rgba(100,120,80,.18);max-width:420px}
+#ending .ttl{font-size:26px;letter-spacing:3px;margin-bottom:12px}
+#ending .txt{font-size:16px;line-height:1.9;color:#6a7a55;margin-bottom:18px;white-space:pre-line}
+.dim{transition:opacity .8s}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar"><span id="tleft">绿色蛋糕</span><span id="tright"></span></div>
+  <div id="stagewrap">
+    <div id="bubble"></div>
+    <svg id="stage" viewBox="0 0 360 430" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#cfe8a8"/><stop offset="1" stop-color="#a6d27c"/>
+        </linearGradient>
+        <linearGradient id="topG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f2fbe4"/><stop offset="1" stop-color="#d8efc0"/>
+        </linearGradient>
+        <radialGradient id="blushG"><stop offset="0" stop-color="#ff9aa2" stop-opacity=".55"/><stop offset="1" stop-color="#ff9aa2" stop-opacity="0"/></radialGradient>
+        <radialGradient id="bloodG"><stop offset="0" stop-color="#c62828" stop-opacity=".9"/><stop offset="1" stop-color="#c62828" stop-opacity="0"/></radialGradient>
+        <mask id="biteMask">
+          <rect width="360" height="430" fill="#fff"/>
+          <circle cx="312" cy="272" r="88" fill="#000"/>
+          <circle cx="298" cy="206" r="58" fill="#000"/>
+        </mask>
+      </defs>
+
+      <!-- 盘子 -->
+      <ellipse cx="180" cy="356" rx="142" ry="28" fill="#e6dfc9" opacity=".5"/>
+      <ellipse cx="180" cy="344" rx="148" ry="30" fill="#fff" stroke="#e5dcc6" stroke-width="3"/>
+
+      <!-- 蛋糕 -->
+      <g id="cake" class="dim" opacity="0">
+        <path id="slice" d="" fill="#a6d27c"/>
+        <rect x="68" y="174" width="224" height="166" rx="24" fill="url(#bodyG)"/>
+        <ellipse cx="180" cy="174" rx="112" ry="32" fill="url(#topG)"/>
+        <g id="drips"></g>
+        <g id="decos"></g>
+        <ellipse id="shine" cx="120" cy="240" rx="20" ry="34" fill="#fff" opacity=".18" transform="rotate(-14 120 240)"/>
+      </g>
+
+      <!-- 咬开：剖面 -->
+      <g id="cut" class="dim" opacity="0">
+        <path d="M96,182 L238,182 L238,338 L96,338 Z" fill="#e9f4d8"/>
+        <path d="M238,182 C258,196 262,230 250,250 C268,266 262,306 242,320 L238,338 Z" fill="#d9a8a8"/>
+        <circle cx="160" cy="262" r="30" fill="#c62828"/>
+        <path d="M160,236 C176,236 186,250 186,262 C186,278 172,290 160,292 C148,290 134,278 134,262 C134,250 144,236 160,236Z" fill="#e04a4a"/>
+        <rect x="132" y="292" width="14" height="34" rx="7" fill="#fffaf0" transform="rotate(14 139 309)"/>
+        <rect x="196" y="280" width="14" height="38" rx="7" fill="#fffaf0" transform="rotate(-18 203 299)"/>
+      </g>
+
+      <!-- 真相：角色 -->
+      <g id="gore" class="dim" opacity="0">
+        <ellipse cx="180" cy="310" rx="118" ry="86" fill="#f7d7d7"/>
+        <path d="M70,330 C78,232 124,150 180,150 C236,150 282,232 290,330" fill="#c9a89c"/>
+        <circle cx="180" cy="196" r="66" fill="#fde2d6"/>
+        <path d="M114,196 C114,140 236,140 236,196 C236,170 210,150 180,150 C150,150 124,170 114,196Z" fill="#6f9c6a"/>
+        <ellipse cx="120" cy="250" rx="26" ry="20" fill="url(#bloodG)"/>
+        <ellipse cx="244" cy="290" rx="34" ry="24" fill="url(#bloodG)"/>
+        <ellipse cx="180" cy="330" rx="60" ry="26" fill="url(#bloodG)"/>
+        <path d="M146,206 q10,10 20,0" stroke="#7a3b3b" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M194,206 q10,10 20,0" stroke="#7a3b3b" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M160,246 q20,16 40,0" stroke="#a33" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <rect x="150" y="270" width="16" height="58" rx="8" fill="#fffaf0" transform="rotate(12 158 299)"/>
+        <rect x="196" y="262" width="16" height="62" rx="8" fill="#fffaf0" transform="rotate(-14 204 293)"/>
+        <path d="M140,300 q40,-20 80,0" stroke="#fffaf0" stroke-width="8" fill="none" stroke-linecap="round" opacity=".8"/>
+      </g>
+
+      <!-- 结局 B：安睡 -->
+      <g id="sleep" class="dim" opacity="0">
+        <ellipse cx="180" cy="318" rx="118" ry="86" fill="#eaf5dc"/>
+        <path d="M70,332 C78,238 124,156 180,156 C236,156 282,238 290,332" fill="#bfe0a0"/>
+        <circle cx="180" cy="200" r="64" fill="#fdebe0"/>
+        <path d="M116,200 C116,144 244,144 244,200 C244,174 214,154 180,154 C146,154 116,174 116,200Z" fill="#7fae66"/>
+        <path d="M148,208 q10,8 20,0" stroke="#7a6a4a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M192,208 q10,8 20,0" stroke="#7a6a4a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="132" cy="226" rx="16" ry="10" fill="#ffb3b3" opacity=".55"/>
+        <ellipse cx="228" cy="226" rx="16" ry="10" fill="#ffb3b3" opacity=".55"/>
+        <path d="M172,236 q8,6 16,0" stroke="#b08a7a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M120,300 q60,-34 120,0" stroke="#a9cd8a" stroke-width="10" fill="none" stroke-linecap="round" opacity=".6"/>
+      </g>
+    </svg>
+  </div>
+  <div id="panel"></div>
+</div>
+<div id="ending"><div class="frame"><div class="ttl" id="endTtl"></div><div class="txt" id="endTxt"></div><button class="btn primary" onclick="location.reload()">再来一次</button></div></div>
+
+<script>
+var S={step:0,flavor:null,optF:[],optD:[]};
+var $=function(s){return document.querySelector(s)};
+var FLAVORS={matcha:{body:['#cfe8a8','#a6d27c'],top:['#f2fbe4','#d8efc0'],drip:'#e9f6d8'},
+ mint:{body:['#c7efdd','#94d9bd'],top:['#ecfbf4','#d2f2e6'],drip:'#e2f7ee'},
+ pista:{body:['#dfeaa8','#bfd77a'],top:['#f6fbe0','#e4f0c0'],drip:'#eff7d9'}};
+var OPT_F=[['草莓果粒','#f2a0a0'],['青提果肉','#a8d86a'],['抹茶慕斯','#9cc96f'],['蓝莓','#9aa7de']];
+var OPT_D=['草莓','薄荷叶','小雏菊','糖珠','樱桃'];
+var SLOT=[[128,164],[232,164],[180,146],[152,190],[210,190]];
+var FLAVOR_NAME={matcha:'抹茶奶油',mint:'薄荷奶油',pista:'开心果奶油'};
+
+function paint(){
+  var f=FLAVORS[S.flavor||'matcha'];
+  document.querySelectorAll('#bodyG stop')[0].setAttribute('stop-color',f.body[0]);
+  document.querySelectorAll('#bodyG stop')[1].setAttribute('stop-color',f.body[1]);
+  document.querySelectorAll('#topG stop')[0].setAttribute('stop-color',f.top[0]);
+  document.querySelectorAll('#topG stop')[1].setAttribute('stop-color',f.top[1]);
+  var d=$('#drips'); d.innerHTML='';
+  for(var x=84;x<=276;x+=24){
+    var r=9+((x*7)%9);
+    var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',x);c.setAttribute('cy',178);c.setAttribute('r',r);
+    c.setAttribute('fill',f.drip);d.appendChild(c);
+  }
+}
+var DECO={
+ '草莓':function(x,y){return '<g transform="translate('+x+','+y+')"><path d="M0,-16 C13,-16 17,-2 0,18 C-17,-2 -13,-16 0,-16Z" fill="#ef6d6d"/><path d="M0,-16 l-7,-9 l7,5 l7,-5z" fill="#69b356"/><circle cx="-4" cy="-2" r="1.5" fill="#fff" opacity=".7"/><circle cx="4" cy="4" r="1.5" fill="#fff" opacity=".7"/></g>'},
+ '薄荷叶':function(x,y){return '<g transform="translate('+x+','+y+') rotate(-24)"><path d="M0,0 C14,-20 32,-18 36,0 C32,18 14,20 0,0Z" fill="#77c05f"/><path d="M2,0 L32,0" stroke="#5aa54a" stroke-width="2"/></g>'},
+ '小雏菊':function(x,y){return '<g transform="translate('+x+','+y+')"><g fill="#fff">'+[0,72,144,216,288].map(function(a){return '<ellipse cx="0" cy="-11" rx="6" ry="10" transform="rotate('+a+')"/>'}).join('')+'</g><circle r="6" fill="#f7d04a"/></g>'},
+ '糖珠':function(x,y){return '<g transform="translate('+x+','+y+')"><circle cx="-10" cy="2" r="4" fill="#ffd166"/><circle cx="4" cy="-6" r="4" fill="#8ecae6"/><circle cx="12" cy="4" r="4" fill="#ff9aa2"/></g>'},
+ '樱桃':function(x,y){return '<g transform="translate('+x+','+y+')"><path d="M0,-4 q6,-16 16,-22" stroke="#6aa84f" stroke-width="3" fill="none"/><circle r="11" fill="#e0455f"/><circle cx="-3" cy="-4" r="4" fill="#ff8a9c" opacity=".7"/></g>'}
+};
+function drawDecos(){
+  var g=$('#decos'); g.innerHTML='';
+  S.optD.forEach(function(name,i){
+    var p=SLOT[i%SLOT.length];
+    g.innerHTML+=DECO[name](p[0],p[1]);
+  });
+}
+function show(el,o){ el.style.opacity=o; }
+
+function setStep(n){
+  S.step=n;
+  var p=$('#panel');
+  if(n===0){
+    $('#tright').textContent='';
+    $('#bubble').classList.remove('show');
+    p.innerHTML='<div class="hint">今天做一个<span style="color:#79a84f;font-weight:bold">绿色</span>的蛋糕。</div>'+
+      '<button class="btn primary big" onclick="setStep(1)">开始做蛋糕</button>';
+  }
+  else if(n===1){
+    $('#tright').textContent='1 / 4';
+    $('#cake').style.opacity=1;
+    p.innerHTML='<div class="hint">先选奶油的绿色</div><div class="row">'+
+      '<button class="chip" onclick="pickFlavor(\'matcha\')">抹茶<small>淡淡的绿</small></button>'+
+      '<button class="chip" onclick="pickFlavor(\'mint\')">薄荷<small>凉凉的绿</small></button>'+
+      '<button class="chip" onclick="pickFlavor(\'pista\')">开心果<small>暖暖的绿</small></button></div>';
+  }
+  else if(n===2){
+    $('#tright').textContent='2 / 4';
+    p.innerHTML='<div class="hint">往里加馅料</div>'+
+      '<div class="row"><div class="chip locked">🔒 红心内馅<small>不能换</small></div><div class="chip locked">🔒 白巧克力<small>不能换</small></div></div>'+
+      '<div class="row">'+OPT_F.map(function(f,i){
+        var on=S.optF.indexOf(f[0])>=0?' on':'';
+        return '<button class="chip'+on+'" onclick="toggleOpt(\'F\','+i+')">'+f[0]+'</button>';
+      }).join('')+'</div>'+
+      '<button class="btn primary big" onclick="setStep(3)">下一步</button>';
+  }
+  else if(n===3){
+    $('#tright').textContent='3 / 4';
+    p.innerHTML='<div class="hint">装饰一下顶部</div>'+
+      '<div class="row"><div class="chip locked">🔒 白巧克力<small>不能换</small></div></div>'+
+      '<div class="row">'+OPT_D.map(function(d,i){
+        var on=S.optD.indexOf(d)>=0?' on':'';
+        return '<button class="chip'+on+'" onclick="toggleOpt(\'D\','+i+')">'+d+'</button>';
+      }).join('')+'</div>'+
+      '<button class="btn primary big" onclick="finishCake()">做好了</button>';
+  }
+}
+function pickFlavor(f){ S.flavor=f; paint(); setStep(2); }
+function toggleOpt(kind,i){
+  if(kind==='F'){
+    var n=OPT_F[i][0], k=S.optF.indexOf(n);
+    if(k>=0){S.optF.splice(k,1);} else { if(S.optF.length>=2){S.optF.shift();} S.optF.push(n);}
+  } else {
+    var d=OPT_D[i], k2=S.optD.indexOf(d);
+    if(k2>=0){S.optD.splice(k2,1);} else { if(S.optD.length>=3){S.optD.shift();} S.optD.push(d);}
+  }
+  setStep(S.step); if(kind==='D') drawDecos();
+}
+
+function finishCake(){
+  $('#tright').textContent='4 / 4';
+  drawDecos();
+  $('#panel').innerHTML='<div class="hint">蛋糕做好了。</div>';
+  $('#bubble').textContent='吃掉我吧？';
+  setTimeout(function(){$('#bubble').classList.add('show')},200);
+  setTimeout(function(){ask(0)},900);
+}
+
+var ASK=[
+ {say:'吃掉我吧？',eatTxt:'吃掉它',noTxt:'不吃'},
+ {say:'闻起来多么香甜可口……\n就吃一口也好。',eatTxt:'吃掉它',noTxt:'还是不吃'},
+ {say:'……真的不尝尝吗？\n我会难过的。',eatTxt:'吃掉它',noTxt:'不吃'}
+];
+function ask(i){
+  var a=ASK[i];
+  $('#bubble').textContent=a.say;
+  $('#bubble').classList.add('show');
+  $('#panel').innerHTML='<div class="row">'+
+    '<button class="btn primary big" onclick="eatEnding()">'+a.eatTxt+'</button>'+
+    '<button class="btn big" onclick="refuse('+(i+1)+')">'+a.noTxt+'</button></div>';
+}
+function refuse(next){
+  if(next>=3){
+    // 第三次拒绝 → open ending
+    $('#bubble').classList.remove('show');
+    $('#panel').innerHTML='';
+    $('#cake').style.opacity=0;
+    setTimeout(function(){ $('#sleep').style.opacity=1; },500);
+    setTimeout(showEndB,1400);
+  } else {
+    $('#panel').innerHTML='';
+    ask(next);
+  }
+}
+function showEndB(){
+  $('#endTtl').textContent='OPEN ENDING';
+  $('#endTxt').textContent='她没有醒来。\n蛋糕慢慢变成了一个沉睡的人，完好无损。\n你选了一条还没写完的路。';
+  $('#ending').classList.add('on');
+}
+function eatEnding(){
+  $('#bubble').classList.remove('show');
+  $('#panel').innerHTML='<div class="hint">你咬了一口……</div>';
+  $('#cake').setAttribute('mask','url(#biteMask)');
+  setTimeout(function(){
+    $('#cake').style.opacity=0;
+    $('#cut').style.opacity=1;
+    $('#panel').innerHTML='<div class="hint">……红色的，是心的味道。</div>';
+  },900);
+  setTimeout(function(){
+    $('#cut').style.opacity=0;
+    $('#gore').style.opacity=1;
+    $('#panel').innerHTML='';
+    $('#endTtl').textContent='HAPPY ENDING';
+    $('#endTxt').textContent='吃了一半，才看清楚。\n原来红心内馅是她的血肉，\n白巧克力是她的骨头。\n\n你吃掉了她。\n她说，这样很好。';
+    setTimeout(function(){$('#ending').classList.add('on')},900);
+  },2400);
+}
+paint(); setStep(0);
+</script>
+</body>
+</html>
